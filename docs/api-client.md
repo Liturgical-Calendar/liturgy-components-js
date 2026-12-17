@@ -42,6 +42,33 @@ Nothing is thrown synchronously, so one `.catch()` — or one `try`/`catch` arou
 metadata and cache are shared, so two clients against one API can hold different settings — different rites,
 for instance.
 
+## Client key
+
+The API requires a key from v6. A browser page identifies itself with a **client key**, passed as an option to
+`init()`:
+
+```javascript
+const apiClient = await ApiClient.init('https://litcal.johnromanodorazio.com/api/dev', {
+    clientKey: 'litclient_live_0123...cdef', // litclient_(live|test)_ followed by 64 hex digits
+});
+```
+
+Every request the client or its API base makes then carries the key as the `client_key` query parameter,
+starting with the `/calendars` request that `init()` makes. A value that does not have the form
+`litclient_live_<64 hex>` or `litclient_test_<64 hex>` rejects.
+
+A client key is **public by design**: it is meant to be visible in page source, and the API recognizes it by the
+website that sends it, which is recorded when the key is created. Get one from the developer dashboard. A secret
+project key (`litcal_...`) must **never** be put in a page; it belongs on a server, where the PHP library sends
+it as a header.
+
+A base keeps one key for its whole life. Initializing it again with a different key is refused, and so is giving a
+key to a base that has already issued requests without one, because its cached responses were fetched without it.
+Pass the key to the first `init()` for an address.
+
+Calendar subscription addresses (`SubscriptionBuilder`, `SubscriptionUrl`) need no key and never carry one: a
+calendar app subscribes to them directly.
+
 ## Listening to UI Components
 
 Configure the `ApiClient` to listen to `CalendarSelect` and `ApiOptions` components:

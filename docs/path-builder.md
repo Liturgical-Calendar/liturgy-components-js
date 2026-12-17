@@ -20,7 +20,9 @@ pathBuilder.appendTo('#pathBuilder');
 ## Features
 
 - **Text field**: Displays the current API request URL based on selections
-- **Button**: Link to open the API request directly
+- **Button**: Link to open the API request directly. When the API base has a client key (see
+  [ApiClient](api-client.md#client-key)), the button's address carries it as `client_key`; the address shown in the
+  text field never does, so it can be copied and shared without the key
 - **Real-time updates**: URL updates as selections change
 
 ## Configuration Methods
