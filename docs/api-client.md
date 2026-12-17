@@ -58,7 +58,8 @@ starting with the `/calendars` request that `init()` makes. A value that does no
 `litclient_live_<64 hex>` or `litclient_test_<64 hex>` rejects.
 
 A client key is **public by design**: it is meant to be visible in page source, and the API recognizes it by the
-website that sends it, which is recorded when the key is created. Get one from the developer dashboard. A secret
+website that sends it: the API records the website automatically from the requests that send the key (from their
+`Origin`), and nothing has to be registered. Get one from the developer dashboard. A secret
 project key (`litcal_...`) must **never** be put in a page; it belongs on a server, where the PHP library sends
 it as a header.
 
