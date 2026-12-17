@@ -231,8 +231,17 @@ export default class ApiClient {
      */
     static init(url = null, options = {}) {
         try {
-            // Destructured inside the `try`, so that `init( url, null )` rejects
-            // like every other failure rather than throwing at the call site.
+            // Checked inside the `try`, so that `init( url, null )` rejects like
+            // every other failure rather than throwing at the call site.
+            if (
+                null === options ||
+                typeof options !== 'object' ||
+                Array.isArray(options)
+            ) {
+                throw new Error(
+                    `ApiClient.init: options must be an object such as { clientKey }, but found: ${Array.isArray(options) ? 'array' : String(options)}.`,
+                );
+            }
             const { clientKey = null } = options;
             const base = ApiBase.resolve(url ?? ApiBase.DEFAULT_URL, {
                 clientKey,
@@ -762,7 +771,7 @@ export default class ApiClient {
                 ? `/${requestRite}`
                 : '';
             const requestUrl = `${this.#base.url}${ApiClient.#paths.calendar}${riteSegment}${year ? `/${year}` : ''}`;
-            return fetch(this.#base.withKey(requestUrl), {
+            return fetch(this.#base.requestUrl(requestUrl), {
                 method: 'POST',
                 headers: this.#fetchCalendarHeaders,
                 body: JSON.stringify(params),
@@ -940,7 +949,7 @@ export default class ApiClient {
                 ? `/${requestRite}`
                 : '';
             const requestUrl = `${this.#base.url}${ApiClient.#paths.calendar}${riteSegment}/nation/${calendar_id}${year ? `/${year}` : ''}`;
-            return fetch(this.#base.withKey(requestUrl), {
+            return fetch(this.#base.requestUrl(requestUrl), {
                 method: 'POST',
                 headers: this.#fetchCalendarHeaders,
                 body: JSON.stringify(params),
@@ -1115,7 +1124,7 @@ export default class ApiClient {
                 ? `/${requestRite}`
                 : '';
             const requestUrl = `${this.#base.url}${ApiClient.#paths.calendar}${riteSegment}/diocese/${calendar_id}${year ? `/${year}` : ''}`;
-            return fetch(this.#base.withKey(requestUrl), {
+            return fetch(this.#base.requestUrl(requestUrl), {
                 method: 'POST',
                 headers: this.#fetchCalendarHeaders,
                 body: JSON.stringify(params),

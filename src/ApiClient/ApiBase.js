@@ -61,7 +61,7 @@ export default class ApiBase {
     /** @type {string|null} The public client key sent with every request, or null for none. */
     #clientKey = null;
 
-    /** @type {boolean} Whether a request has been issued from this base — see {@link ApiBase#withKey}. */
+    /** @type {boolean} Whether a request has been issued from this base — see {@link ApiBase#requestUrl}. */
     #requested = false;
 
     /**
@@ -458,23 +458,40 @@ export default class ApiBase {
     }
 
     /**
-     * Adds this base's client key to a request address, as the `client_key` query
+     * Adds this base's client key to an address, as the `client_key` query
      * parameter — after `?`, or after `&` when the address already has a query.
      *
-     * Every request this library sends from a base passes through here, so it is
-     * also where the base records that it has issued one: from then on
-     * {@link ApiBase.resolve} refuses to add a key to a keyless base.
+     * A pure transform: it changes nothing on the base, so it is safe for an
+     * address that is only displayed or linked. Code that is about to SEND a
+     * request must use {@link ApiBase#requestUrl} instead.
      *
-     * @param {string} url - The request address.
+     * @param {string} url - The address.
      * @returns {string} The address with the key, or unchanged when the base has none.
      */
     withKey(url) {
-        this.#requested = true;
         if (null === this.#clientKey) {
             return url;
         }
         const separator = url.includes('?') ? '&' : '?';
         return `${url}${separator}client_key=${this.#clientKey}`;
+    }
+
+    /**
+     * The address to fetch for a request this base is about to issue: the
+     * address with the key (see {@link ApiBase#withKey}).
+     *
+     * Every fetch made from a base — `load()` and the calendar requests of
+     * `ApiClient` — must take its address from here, because it also records
+     * that the base has issued a request: from then on {@link ApiBase.resolve}
+     * refuses to add a key to a keyless base, so that no cached response
+     * straddles a key change.
+     *
+     * @param {string} url - The request address.
+     * @returns {string} The address with the key, or unchanged when the base has none.
+     */
+    requestUrl(url) {
+        this.#requested = true;
+        return this.withKey(url);
     }
 
     /**
@@ -519,7 +536,7 @@ export default class ApiBase {
             return this.#loadPromise;
         }
 
-        const requestUrl = this.withKey(`${this.#url}/calendars`);
+        const requestUrl = this.requestUrl(`${this.#url}/calendars`);
 
         this.#loadPromise = fetch(requestUrl)
             .then((response) => {

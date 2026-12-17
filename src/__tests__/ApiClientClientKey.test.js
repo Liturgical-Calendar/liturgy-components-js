@@ -137,7 +137,9 @@ describe('ApiBase client key', () => {
         expect(() => {
             promise = ApiClient.init(API, null);
         }).not.toThrow();
-        await expect(promise).rejects.toThrow();
+        await expect(promise).rejects.toThrow(
+            /ApiClient\.init: options must be an object/,
+        );
     });
 
     it('refuses a second, different key for the same address', async () => {
@@ -171,6 +173,21 @@ describe('ApiBase client key', () => {
         expect(client.base).toBe(base);
         await client.fetchCalendar();
         expect(fetch.mock.calls.at(-1)[0]).toContain(`client_key=${KEY}`);
+    });
+
+    it('keeps withKey pure: building an address does not lock a keyless base', async () => {
+        const base = ApiBase.fromMetadata(API, FULL_METADATA);
+        expect(base.withKey(`${API}/calendar`)).toBe(`${API}/calendar`);
+        const client = await ApiClient.init(API, { clientKey: KEY });
+        expect(client.base).toBe(base);
+        expect(base.clientKey).toBe(KEY);
+    });
+
+    it('requestUrl adds the key like withKey', () => {
+        const base = ApiBase.resolve(API, { clientKey: KEY });
+        expect(base.requestUrl(`${API}/calendar?year=2026`)).toBe(
+            base.withKey(`${API}/calendar?year=2026`),
+        );
     });
 
     it('refuses a key on a keyless base once it has loaded', async () => {
