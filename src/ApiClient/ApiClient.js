@@ -770,8 +770,8 @@ export default class ApiClient {
             const riteSegment = this.#base.supportsRite
                 ? `/${requestRite}`
                 : '';
-            const requestUrl = `${this.#base.url}${ApiClient.#paths.calendar}${riteSegment}${year ? `/${year}` : ''}`;
-            return fetch(this.#base.requestUrl(requestUrl), {
+            const requestUrl = this.#base.requestUrl(`${this.#base.url}${ApiClient.#paths.calendar}${riteSegment}${year ? `/${year}` : ''}`);
+            return fetch(requestUrl, {
                 method: 'POST',
                 headers: this.#fetchCalendarHeaders,
                 body: JSON.stringify(params),
@@ -948,8 +948,8 @@ export default class ApiClient {
             const riteSegment = this.#base.supportsRite
                 ? `/${requestRite}`
                 : '';
-            const requestUrl = `${this.#base.url}${ApiClient.#paths.calendar}${riteSegment}/nation/${calendar_id}${year ? `/${year}` : ''}`;
-            return fetch(this.#base.requestUrl(requestUrl), {
+            const requestUrl = this.#base.requestUrl(`${this.#base.url}${ApiClient.#paths.calendar}${riteSegment}/nation/${calendar_id}${year ? `/${year}` : ''}`);
+            return fetch(requestUrl, {
                 method: 'POST',
                 headers: this.#fetchCalendarHeaders,
                 body: JSON.stringify(params),
@@ -1123,8 +1123,8 @@ export default class ApiClient {
             const riteSegment = this.#base.supportsRite
                 ? `/${requestRite}`
                 : '';
-            const requestUrl = `${this.#base.url}${ApiClient.#paths.calendar}${riteSegment}/diocese/${calendar_id}${year ? `/${year}` : ''}`;
-            return fetch(this.#base.requestUrl(requestUrl), {
+            const requestUrl = this.#base.requestUrl(`${this.#base.url}${ApiClient.#paths.calendar}${riteSegment}/diocese/${calendar_id}${year ? `/${year}` : ''}`);
+            return fetch(requestUrl, {
                 method: 'POST',
                 headers: this.#fetchCalendarHeaders,
                 body: JSON.stringify(params),

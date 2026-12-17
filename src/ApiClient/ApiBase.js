@@ -459,7 +459,8 @@ export default class ApiBase {
 
     /**
      * Adds this base's client key to an address, as the `client_key` query
-     * parameter — after `?`, or after `&` when the address already has a query.
+     * parameter — after `?`, or after `&` when the address already has a query;
+     * a `#fragment` stays at the end.
      *
      * A pure transform: it changes nothing on the base, so it is safe for an
      * address that is only displayed or linked. Code that is about to SEND a
@@ -472,8 +473,11 @@ export default class ApiBase {
         if (null === this.#clientKey) {
             return url;
         }
-        const separator = url.includes('?') ? '&' : '?';
-        return `${url}${separator}client_key=${this.#clientKey}`;
+        const hash = url.indexOf('#');
+        const address = -1 === hash ? url : url.slice(0, hash);
+        const fragment = -1 === hash ? '' : url.slice(hash);
+        const separator = address.includes('?') ? '&' : '?';
+        return `${address}${separator}client_key=${this.#clientKey}${fragment}`;
     }
 
     /**

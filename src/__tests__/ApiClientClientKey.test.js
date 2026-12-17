@@ -69,6 +69,22 @@ describe('ApiClient with a client key', () => {
         );
     });
 
+    it('reports the keyed address a failed calendar request used', async () => {
+        const client = await ApiClient.init(API, { clientKey: KEY });
+        fetch.mockImplementation(() =>
+            Promise.resolve({
+                ok: false,
+                status: 503,
+                statusText: 'Service Unavailable',
+                text: () => Promise.resolve(''),
+            }),
+        );
+        const error = await client.fetchCalendar().catch((e) => e);
+        expect(error.url).toBe(fetch.mock.calls.at(-1)[0]);
+        expect(error.url).toContain(`client_key=${KEY}`);
+        expect(error.message).toContain(error.url);
+    });
+
     it('leaves every address unchanged without a key', async () => {
         const client = await ApiClient.init(API);
         expect(fetch.mock.calls[0][0]).toBe(`${API}/calendars`);
@@ -103,6 +119,16 @@ describe('ApiBase client key', () => {
         const base = ApiBase.resolve(API, { clientKey: KEY });
         expect(base.withKey(`${API}/calendar?year=2026`)).toBe(
             `${API}/calendar?year=2026&client_key=${KEY}`,
+        );
+    });
+
+    it('puts the key before a #fragment, which stays at the end', () => {
+        const base = ApiBase.resolve(API, { clientKey: KEY });
+        expect(base.withKey(`${API}/calendar#view`)).toBe(
+            `${API}/calendar?client_key=${KEY}#view`,
+        );
+        expect(base.withKey(`${API}/calendar?year=2026#view`)).toBe(
+            `${API}/calendar?year=2026&client_key=${KEY}#view`,
         );
     });
 
