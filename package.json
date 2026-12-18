@@ -54,7 +54,7 @@
   },
   "types": "dist/index.d.ts",
   "devDependencies": {
-    "@playwright/test": "^1.65.2",
+    "@playwright/test": "^1.66.0",
     "@popperjs/core": "^2.11.8",
     "@storybook/addon-docs": "^10",
     "@storybook/html-vite": "^10.6.9",
