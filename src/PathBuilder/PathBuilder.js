@@ -254,7 +254,7 @@ export default class PathBuilder {
     #updatePathValues() {
         const finalPath = this.#base.url + this.#currentEndpoint.serialize();
         this.#pathCodeElement.textContent = finalPath;
-        this.#buttonElement.setAttribute('href', finalPath);
+        this.#buttonElement.setAttribute('href', this.#base.withKey(finalPath));
     }
 
     class(className = '') {

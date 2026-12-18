@@ -43,6 +43,9 @@ export default class ApiBase {
     /** @type {number|null} Cache entry lifetime in milliseconds, or null for no expiry. */
     static #ttl = null;
 
+    /** @type {RegExp} The form of a public client key. */
+    static #clientKeyPattern = /^litclient_(live|test)_[0-9a-f]{64}$/;
+
     /** @type {string} */
     #url;
 
@@ -54,6 +57,12 @@ export default class ApiBase {
 
     /** @type {Map<string, {data: object, timestamp: number}>} Responses fetched from this base, in least-recently-read order. */
     #cache = new Map();
+
+    /** @type {string|null} The public client key sent with every request, or null for none. */
+    #clientKey = null;
+
+    /** @type {boolean} Whether a request has been issued from this base — see {@link ApiBase#requestUrl}. */
+    #requested = false;
 
     /**
      * Not for direct use: obtain a base through {@link ApiBase.resolve} or
@@ -72,6 +81,39 @@ export default class ApiBase {
      */
     static get DEFAULT_URL() {
         return ApiBase.#defaultUrl;
+    }
+
+    /**
+     * The form every client key must take: `litclient_live_` or `litclient_test_`
+     * followed by 64 lowercase hexadecimal digits.
+     *
+     * A client key is public by design — it is sent from the page, in the query
+     * string, where anyone can read it. A secret `litcal_…` key is not, and this
+     * pattern is how the library refuses to put one in a page.
+     *
+     * @returns {RegExp}
+     */
+    static get CLIENT_KEY_PATTERN() {
+        return ApiBase.#clientKeyPattern;
+    }
+
+    /**
+     * Asserts that a client key is a public one.
+     *
+     * @param {unknown} clientKey - The candidate key.
+     * @returns {void}
+     * @throws {Error} If the key is not a string matching {@link ApiBase.CLIENT_KEY_PATTERN}.
+     * @private
+     */
+    static #assertClientKey(clientKey) {
+        if (
+            typeof clientKey !== 'string' ||
+            false === ApiBase.#clientKeyPattern.test(clientKey)
+        ) {
+            throw new Error(
+                'ApiBase: clientKey must be a public client key (litclient_live_… or litclient_test_…); a secret key must never be sent from a web page.',
+            );
+        }
     }
 
     /**
@@ -277,15 +319,57 @@ export default class ApiBase {
      *
      * Never performs a network request; call {@link ApiBase#load} for that.
      *
+     * A base carries at most one client key, for its whole life in the registry:
+     * its response cache is shared by every client on it, so a key that changed
+     * part-way would leave cached responses fetched under the other one. Hence:
+     *
+     * - omitting the key reuses the base as it is, with whatever key it carries;
+     * - the key a base already carries is accepted again;
+     * - a different key is refused;
+     * - a key is added to a keyless base only while that base has issued no
+     *   request — a base hydrated by {@link ApiBase.fromMetadata} has issued none,
+     *   and may still take one. Once it has issued a request without a key, or is
+     *   issuing one, a key is refused.
+     *
+     * The key is validated before anything is registered, so a refused key leaves
+     * the registry untouched.
+     *
      * @param {string} [url] - The base URL. Defaults to {@link ApiBase.DEFAULT_URL}.
+     * @param {object} [options]
+     * @param {string|null} [options.clientKey] - A PUBLIC client key, matching
+     *        {@link ApiBase.CLIENT_KEY_PATTERN}, to send as the `client_key` query
+     *        parameter of every request from this base. Never a secret key: the
+     *        address of every request is visible to anyone who loads the page.
      * @returns {ApiBase}
+     * @throws {Error} If the URL is malformed, or the key is not a public client key, or the base cannot take it.
      */
-    static resolve(url = ApiBase.#defaultUrl) {
+    static resolve(url = ApiBase.#defaultUrl, { clientKey = null } = {}) {
         const normalized = ApiBase.normalizeUrl(url);
-        if (false === ApiBase.#registry.has(normalized)) {
-            ApiBase.#registry.set(normalized, new ApiBase(normalized));
+        if (null !== clientKey) {
+            ApiBase.#assertClientKey(clientKey);
         }
-        return ApiBase.#registry.get(normalized);
+        const existing = ApiBase.#registry.get(normalized);
+        if (undefined === existing) {
+            const base = new ApiBase(normalized);
+            base.#clientKey = clientKey;
+            ApiBase.#registry.set(normalized, base);
+            return base;
+        }
+        if (null === clientKey || clientKey === existing.#clientKey) {
+            return existing;
+        }
+        if (null !== existing.#clientKey) {
+            throw new Error(
+                `ApiBase: the base at ${normalized} already carries a different clientKey. A base takes one key for its whole life, because its cached responses are shared by every client on it; call ApiBase.reset() to start over.`,
+            );
+        }
+        if (existing.#requested) {
+            throw new Error(
+                `ApiBase: the base at ${normalized} has already issued a request without a clientKey, so it cannot take one now: its cached responses were fetched without it. Pass the clientKey to the first ApiClient.init() for this address.`,
+            );
+        }
+        existing.#clientKey = clientKey;
+        return existing;
     }
 
     /**
@@ -365,6 +449,56 @@ export default class ApiBase {
     }
 
     /**
+     * The public client key sent with every request from this base.
+     *
+     * @returns {string|null} Null when the base has none.
+     */
+    get clientKey() {
+        return this.#clientKey;
+    }
+
+    /**
+     * Adds this base's client key to an address, as the `client_key` query
+     * parameter — after `?`, or after `&` when the address already has a query;
+     * a `#fragment` stays at the end.
+     *
+     * A pure transform: it changes nothing on the base, so it is safe for an
+     * address that is only displayed or linked. Code that is about to SEND a
+     * request must use {@link ApiBase#requestUrl} instead.
+     *
+     * @param {string} url - The address.
+     * @returns {string} The address with the key, or unchanged when the base has none.
+     */
+    withKey(url) {
+        if (null === this.#clientKey) {
+            return url;
+        }
+        const hash = url.indexOf('#');
+        const address = -1 === hash ? url : url.slice(0, hash);
+        const fragment = -1 === hash ? '' : url.slice(hash);
+        const separator = address.includes('?') ? '&' : '?';
+        return `${address}${separator}client_key=${this.#clientKey}${fragment}`;
+    }
+
+    /**
+     * The address to fetch for a request this base is about to issue: the
+     * address with the key (see {@link ApiBase#withKey}).
+     *
+     * Every fetch made from a base — `load()` and the calendar requests of
+     * `ApiClient` — must take its address from here, because it also records
+     * that the base has issued a request: from then on {@link ApiBase.resolve}
+     * refuses to add a key to a keyless base, so that no cached response
+     * straddles a key change.
+     *
+     * @param {string} url - The request address.
+     * @returns {string} The address with the key, or unchanged when the base has none.
+     */
+    requestUrl(url) {
+        this.#requested = true;
+        return this.withKey(url);
+    }
+
+    /**
      * The calendar index served by this base's `/calendars` path.
      *
      * @returns {import('../typedefs.js').CalendarIndex|null} Null until loaded.
@@ -406,7 +540,7 @@ export default class ApiBase {
             return this.#loadPromise;
         }
 
-        const requestUrl = `${this.#url}/calendars`;
+        const requestUrl = this.requestUrl(`${this.#url}/calendars`);
 
         this.#loadPromise = fetch(requestUrl)
             .then((response) => {

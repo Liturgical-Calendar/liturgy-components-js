@@ -6,6 +6,21 @@ prepared under that number was skipped, and everything it was to have delivered 
 
 ## [Unreleased]
 
+## 2.12.0
+
+### Added
+
+- **`ApiClient.init()` takes a `clientKey` option, and every request carries it.** The Liturgical Calendar API is
+  moving to required keys (v6); a browser page identifies itself with a _client key_, sent as the `client_key`
+  query parameter. `ApiClient.init(url, { clientKey })` records it on the API base, so the `/calendars` request
+  and the calendar requests (general, national and diocesan) made through that base carry it. The key must look like
+  `litclient_live_<64 hex>` or `litclient_test_<64 hex>`; anything else rejects. A client key is public by design
+  and is recognized by the website that sends it; a secret project key (`litcal_...`) must never be put in a page. Without a key
+  nothing changes. `ApiBase.resolve(url, { clientKey })`, `ApiBase#clientKey` and `ApiBase#withKey(url)` back it.
+- **`PathBuilder`'s button opens the API address with the client key.** The address it displays stays free of the
+  key, so a copied address is shareable; the button's `href` carries it, so the page the button opens works.
+  Calendar subscription addresses (`SubscriptionBuilder`, `SubscriptionUrl`) never carry a key.
+
 ### Changed
 
 - **The `/calendars` typedefs describe a national calendar that belongs to more than one wider region**, closing

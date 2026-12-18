@@ -37,6 +37,19 @@ ApiClient.init().then((apiClient) => {
 </script>
 ```
 
+## Client key
+
+The Liturgical Calendar API is moving to required keys. A page identifies itself with a public **client key**,
+passed to `init()` and sent with every request as the `client_key` query parameter:
+
+```javascript
+const apiClient = await ApiClient.init(undefined, { clientKey: 'litclient_live_...' });
+```
+
+A client key is public by design, and the API records the website automatically from the requests that send it; get one from the developer dashboard. Never put a
+secret project key (`litcal_...`) in a page. Calendar subscription addresses need no key. See
+[ApiClient](docs/api-client.md#client-key).
+
 ## Components
 
 | Component                                    | Description                                        |
