@@ -1388,6 +1388,11 @@ export default class CalendarControls {
      *
      * Replaces rather than appends, so a refetch does not accumulate rows.
      *
+     * Since API v6 a message is an object (`{ text, kind, date?, event_keys }`,
+     * `CalendarMessage` in typedefs.js); earlier APIs send a plain
+     * string. Both render: an object's `text` goes in the cell, and its `kind`
+     * goes on the row as `data-kind`, so a page can style or filter by kind.
+     *
      * @param {Object} data - The fetched calendar payload.
      * @returns {void}
      */
@@ -1401,7 +1406,12 @@ export default class CalendarControls {
             const indexCell = document.createElement('td');
             indexCell.textContent = String(index);
             const messageCell = document.createElement('td');
-            messageCell.appendChild(sanitizeHtml(message));
+            const isObject = null !== message && 'object' === typeof message;
+            const text = isObject ? message.text : message;
+            messageCell.appendChild(sanitizeHtml('string' === typeof text ? text : ''));
+            if (isObject && 'string' === typeof message.kind && '' !== message.kind) {
+                tr.dataset.kind = message.kind;
+            }
             tr.append(indexCell, messageCell);
             return tr;
         });

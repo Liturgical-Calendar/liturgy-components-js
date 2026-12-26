@@ -8,7 +8,7 @@ import { FULL_METADATA } from '../__fixtures__/metadata.js';
 const API_URL = 'http://localhost:8000';
 
 /**
- * @param {string[]} messages - The messages the API should return.
+ * @param {Array<string|Object>} messages - The messages the API should return.
  * @returns {string[]} The live list of requested URLs.
  */
 const captureRequests = (messages) => {
@@ -54,6 +54,44 @@ describe('CalendarControls messages slot', () => {
         const rows = document.querySelectorAll('#messages tr');
         expect(rows.length).toBe(2);
         expect(rows[0].textContent).toContain('first');
+    });
+
+    it('renders the text of message objects, and gives each row its kind', async () => {
+        captureRequests([
+            {
+                text: "The Memorial '<i>Saint Wenceslaus</i>' coincides with another Memorial.",
+                kind: 'coinciding',
+                date: '2027-09-28T00:00:00+00:00',
+                event_keys: ['StWenceslaus', 'StsLawrenceRuiz'],
+            },
+            { text: 'The Chrism Mass is celebrated on Holy Wednesday.', kind: 'settings', event_keys: [] },
+        ]);
+        const apiClient = await ApiClient.init(API_URL);
+        const controls = new CalendarControls({ locale: 'en' });
+        controls.appendTo({ controls: '#mount', messages: '#messages' });
+        controls.listenTo(apiClient);
+        await controls.fetch();
+
+        const rows = document.querySelectorAll('#messages tr');
+        expect(rows.length).toBe(2);
+        expect(rows[0].textContent).toContain("The Memorial 'Saint Wenceslaus' coincides");
+        expect(rows[0].textContent).not.toContain('[object Object]');
+        expect(rows[0].querySelector('i')?.textContent).toBe('Saint Wenceslaus');
+        expect(rows[0].dataset.kind).toBe('coinciding');
+        expect(rows[1].dataset.kind).toBe('settings');
+    });
+
+    it('gives a plain string message no kind', async () => {
+        captureRequests(['first']);
+        const apiClient = await ApiClient.init(API_URL);
+        const controls = new CalendarControls({ locale: 'en' });
+        controls.appendTo({ controls: '#mount', messages: '#messages' });
+        controls.listenTo(apiClient);
+        await controls.fetch();
+
+        const row = document.querySelector('#messages tr');
+        expect(row.textContent).toContain('first');
+        expect(row.hasAttribute('data-kind')).toBe(false);
     });
 
     it('renders nothing when the slot is omitted', async () => {

@@ -6,6 +6,15 @@ prepared under that number was skipped, and everything it was to have delivered 
 
 ## [Unreleased]
 
+### Changed
+
+- **Calendar messages may be objects** (LiturgicalCalendarAPI#1303). From API v6, each item of a `/calendar`
+  response's `messages` is `{ text, kind, date?, event_keys }` rather than a string: `kind` says what the message
+  reports (`moved`, `suppressed`, `coinciding`, ...), `date` is the day it is about, and `event_keys` names the
+  celebrations involved. `CalendarControls`' messages slot renders an object's `text` and puts its `kind` on the
+  row as `data-kind`; a plain string from an earlier API renders as before. `CalendarData.messages` is now
+  typed `Array<CalendarMessage|string>`, with the new `CalendarMessage` typedef.
+
 ## 2.12.0
 
 ### Added
