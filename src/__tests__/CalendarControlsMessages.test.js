@@ -64,7 +64,11 @@ describe('CalendarControls messages slot', () => {
                 date: '2027-09-28T00:00:00+00:00',
                 event_keys: ['StWenceslaus', 'StsLawrenceRuiz'],
             },
-            { text: 'The Chrism Mass is celebrated on Holy Wednesday.', kind: 'settings', event_keys: [] },
+            {
+                text: 'The Chrism Mass is celebrated on Holy Wednesday.',
+                kind: 'settings',
+                event_keys: [],
+            },
         ]);
         const apiClient = await ApiClient.init(API_URL);
         const controls = new CalendarControls({ locale: 'en' });
@@ -74,9 +78,13 @@ describe('CalendarControls messages slot', () => {
 
         const rows = document.querySelectorAll('#messages tr');
         expect(rows.length).toBe(2);
-        expect(rows[0].textContent).toContain("The Memorial 'Saint Wenceslaus' coincides");
+        expect(rows[0].textContent).toContain(
+            "The Memorial 'Saint Wenceslaus' coincides",
+        );
         expect(rows[0].textContent).not.toContain('[object Object]');
-        expect(rows[0].querySelector('i')?.textContent).toBe('Saint Wenceslaus');
+        expect(rows[0].querySelector('i')?.textContent).toBe(
+            'Saint Wenceslaus',
+        );
         expect(rows[0].dataset.kind).toBe('coinciding');
         expect(rows[1].dataset.kind).toBe('settings');
     });

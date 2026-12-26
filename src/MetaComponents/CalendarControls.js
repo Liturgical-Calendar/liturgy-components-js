@@ -1408,8 +1408,14 @@ export default class CalendarControls {
             const messageCell = document.createElement('td');
             const isObject = null !== message && 'object' === typeof message;
             const text = isObject ? message.text : message;
-            messageCell.appendChild(sanitizeHtml('string' === typeof text ? text : ''));
-            if (isObject && 'string' === typeof message.kind && '' !== message.kind) {
+            messageCell.appendChild(
+                sanitizeHtml('string' === typeof text ? text : ''),
+            );
+            if (
+                isObject &&
+                'string' === typeof message.kind &&
+                '' !== message.kind
+            ) {
                 tr.dataset.kind = message.kind;
             }
             tr.append(indexCell, messageCell);
