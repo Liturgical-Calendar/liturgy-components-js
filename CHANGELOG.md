@@ -6,6 +6,8 @@ prepared under that number was skipped, and everything it was to have delivered 
 
 ## [Unreleased]
 
+## 2.13.0
+
 ### Changed
 
 - **Calendar messages may be objects** (LiturgicalCalendarAPI#1303). From API v6, each item of a `/calendar`
