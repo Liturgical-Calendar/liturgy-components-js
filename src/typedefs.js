@@ -167,7 +167,24 @@
  * @prop {CalendarEvent[]} litcal - The calculated liturgical events, in date order
  * @prop {CalendarSettings} settings - The settings the calendar was calculated under
  * @prop {CalendarMetadata} metadata - Metadata about this response and this calculation
- * @prop {string[]} messages - Validation and information messages raised while calculating
+ * @prop {Array<CalendarMessage|string>} messages - Validation and information messages raised while calculating:
+ *     objects since API v6, plain strings before it
+ */
+
+/**
+ * One message of a `/calendar` response, since API v6.
+ *
+ * `kind` is one of `added`, `moved`, `suppressed`, `reinstated`, `coinciding`,
+ * `grade_changed`, `renamed`, `not_applied`, `settings`, `data_issue` or `info`.
+ * `date` (RFC 3339, UTC midnight, like the events' dates) is present when the
+ * message is about one day. `event_keys` names the celebrations it is about,
+ * the one it is about first, and is always present, possibly empty.
+ *
+ * @typedef {Object} CalendarMessage
+ * @prop {string} text - The translated message; may contain HTML (links, emphasis)
+ * @prop {'added'|'moved'|'suppressed'|'reinstated'|'coinciding'|'grade_changed'|'renamed'|'not_applied'|'settings'|'data_issue'|'info'} kind - What the message reports
+ * @prop {string} [date] - The day the message is about, when it is about one day
+ * @prop {string[]} event_keys - The celebrations the message is about
  */
 
 /**
